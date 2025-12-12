@@ -1,16 +1,19 @@
 package main
 
 import (
+	"cmp"
 	_ "embed"
-	"iter"
+	"fmt"
 	"log/slog"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/erka/aoc/pkg/iox"
 	_ "github.com/erka/aoc/pkg/xslog"
 	"github.com/samber/lo"
+	"gonum.org/v1/gonum/mat"
 )
 
 //go:embed input.txt
@@ -32,8 +35,8 @@ func solvePart1(input []byte) string {
 		diagram, buttons, _ := splitToParts(line)
 		msteps := math.MaxInt
 		for x := range buttons {
-			seqn := generateSequences(buttons[x:])
-			for values := range seqn {
+			seqn := subsets(buttons[x:])
+			for _, values := range seqn {
 				c := 0
 				for k, b := range values {
 					c ^= b
@@ -55,15 +58,77 @@ func solvePart2(input []byte) string {
 	var sum int
 	for line := range iox.Lines(input) {
 		_, buttons, joltages := splitToParts(line)
-		msteps := math.MaxInt
-		for x := range buttons {
-			slog.Debug("btn", slog.Int("val", x), slog.Any("joltages", joltages))
+		clicks := math.MaxInt64
+		variants := subsets(buttons)
+		for _, x := range variants {
+			buttons := x
+
+			a := mat.NewDense(len(joltages), len(buttons), nil)
+			for c, b := range buttons {
+				values := make([]float64, len(joltages))
+				for i := range values {
+					if (1<<i)&b != 0 {
+						a.Set(i, c, 1)
+					}
+				}
+			}
+			b := mat.NewDense(len(joltages), 1, lo.Map(joltages, func(item int, _ int) float64 {
+				return float64(item)
+			}))
+			var x mat.Dense
+			err := x.Solve(a, b)
+			if err != nil {
+				continue
+			}
+			um := 0
+			for i := range len(buttons) {
+				v := x.At(i, 0)
+				if v < 0 {
+					um = math.MaxInt64
+					break
+				}
+				v = math.Round(v)
+				x.Set(i, 0, v)
+				um += int(v)
+			}
+
+			var c mat.Dense
+			c.Mul(a, &x)
+			if mat.Equal(b, &c) {
+				clicks = min(clicks, um)
+				if um == clicks {
+					fmt.Println(mat.Formatted(&x))
+				}
+			}
 		}
-		sum += msteps
+		fmt.Println(clicks)
+		if clicks == math.MaxInt64 {
+			continue
+		}
+		sum += clicks
 	}
 
-	sum = 33
 	return strconv.Itoa(sum)
+}
+
+func subsets(nums []int) [][]int {
+	n := len(nums)
+	result := [][]int{}
+
+	// There are 2^n subsets
+	for i := 1; i < (1 << n); i++ {
+		subset := []int{}
+		for j := range n {
+			if i&(1<<j) != 0 {
+				subset = append(subset, nums[j])
+			}
+		}
+		result = append(result, subset)
+	}
+	slices.SortFunc(result, func(a []int, b []int) int {
+		return cmp.Compare(len(b), len(a))
+	})
+	return result
 }
 
 func splitToParts(line string) (diagram int, buttons []int, joltages []int) {
@@ -72,7 +137,7 @@ func splitToParts(line string) (diagram int, buttons []int, joltages []int) {
 	diagramstr = diagramstr[1 : len(diagramstr)-1]
 	for i, c := range diagramstr {
 		if c == '#' {
-			diagram |= 1 << (len(diagramstr) - i - 1)
+			diagram |= 1 << i
 		}
 	}
 	for _, nextBtn := range parts[1 : len(parts)-1] {
@@ -82,7 +147,7 @@ func splitToParts(line string) (diagram int, buttons []int, joltages []int) {
 		})
 		btn := 0
 		for _, v := range values {
-			btn |= 1 << (len(diagramstr) - v - 1)
+			btn |= 1 << v
 		}
 		buttons = append(buttons, btn)
 	}
@@ -94,37 +159,4 @@ func splitToParts(line string) (diagram int, buttons []int, joltages []int) {
 	})
 
 	return diagram, buttons, joltages
-}
-
-func generateSequences(nums []int) iter.Seq[[]int] {
-	return func(yield func([]int) bool) {
-		if len(nums) == 0 {
-			return
-		}
-
-		current := []int{nums[0]}
-
-		var backtrack func(start int) bool
-		backtrack = func(start int) bool {
-			if len(current) >= 1 {
-				// Copy before yielding
-				seq := make([]int, len(current))
-				copy(seq, current)
-				if !yield(seq) {
-					return false
-				}
-			}
-
-			for i := start; i < len(nums); i++ {
-				current = append(current, nums[i])
-				if !backtrack(i + 1) {
-					return false
-				}
-				current = current[:len(current)-1]
-			}
-			return true
-		}
-
-		backtrack(1)
-	}
 }
