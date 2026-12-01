@@ -1,0 +1,39 @@
+[workspace]
+resolver = "3"
+members = [
+  "d*",
+]
+default-members = ["d*"]
+
+[workspace.dependencies]
+bitvec = "1.1.1"
+divan = "0.1.21"
+glam = "0.34"
+itertools = "0.15.0"
+nom = "8.0.0"
+nom_locate = "5.0"
+pathfinding = "4.14"
+rayon = "1.10.0"
+rstest = "0.26"
+thiserror = "2"
+tracing = "0.1"
+
+[workspace.dependencies.miette]
+version = "7.6"
+features = ["fancy"]
+
+[workspace.dependencies.test-log]
+version = "0.2.21"
+default-features = false
+features = ["trace"]
+
+[workspace.dependencies.tracing-subscriber]
+version = "0.3.23"
+features = [
+  "env-filter",
+  "fmt",
+]
+
+[workspace.lints.cargo]
+unused_workspace_dependencies = "allow"
+
