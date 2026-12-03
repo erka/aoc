@@ -1,6 +1,0 @@
-create day:
-    cargo generate --path ./starter --name {{day}}
-lint day:
-    cargo clippy -p {{day}}
-test day part:
-    cargo nextest run -p {{day}} {{part}}
