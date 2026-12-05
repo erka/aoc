@@ -1,0 +1,30 @@
+use itertools::Itertools;
+#[tracing::instrument]
+pub fn process(input: &str) -> miette::Result<String> {
+    crate::part1::process(input.lines().join("").as_str())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_process() -> miette::Result<()> {
+        let input = "rro??
+?g
+?g???
+??r?????
+??g?
+??
+yy?v?o
+???v
+b?g??
+?y??v?or
+????r?o
+??
+?????
+?r??v?r";
+        assert_eq!("16", process(input)?);
+        Ok(())
+    }
+}
